@@ -1,0 +1,2137 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Micro-Grid Smart Streetlight & Air Quality Node | APEX INNOVATORS</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet" />
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <style>
+        :root {
+            --main-bg: #05070d;
+            --card-bg-color: rgba(15, 22, 36, 0.75);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --cyan-accent: #38bdf8;
+            --yellow-accent: #facc15;
+            --emerald-accent: #10b981;
+            --rose-accent: #f43f5e;
+            --purple-accent: #c084fc;
+            --text-white: #f8fafc;
+            --text-gray: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: "Plus Jakarta Sans", sans-serif;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: var(--main-bg);
+            color: var(--text-white);
+            min-height: 100vh;
+            line-height: 1.6;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Ambient background glow */
+        .ambient-glow {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(140px);
+            opacity: 0.16;
+            z-index: -1;
+            pointer-events: none;
+            animation: floatGlow 20s ease-in-out infinite alternate;
+        }
+
+        .orb-1 {
+            width: 550px;
+            height: 550px;
+            background: radial-gradient(circle, var(--cyan-accent), transparent 70%);
+            top: -120px;
+            left: -120px;
+        }
+
+        .orb-2 {
+            width: 650px;
+            height: 650px;
+            background: radial-gradient(circle, var(--purple-accent), transparent 70%);
+            bottom: 5%;
+            right: -150px;
+            animation-delay: -8s;
+        }
+
+        .orb-3 {
+            width: 450px;
+            height: 450px;
+            background: radial-gradient(circle, var(--yellow-accent), transparent 70%);
+            top: 45%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation-delay: -14s;
+        }
+
+        @keyframes floatGlow {
+            0% {
+                transform: translate(0, 0) scale(1);
+            }
+            50% {
+                transform: translate(70px, 50px) scale(1.15);
+            }
+            100% {
+                transform: translate(-50px, 90px) scale(0.9);
+            }
+        }
+
+        /* Navigation */
+        nav {
+            width: 100%;
+            max-width: 1250px;
+            margin: 0 auto;
+            padding: 1.25rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+            background: rgba(5, 7, 13, 0.75);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 800;
+            font-size: 1.2rem;
+            color: #fff;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .brand i {
+            color: var(--yellow-accent);
+            font-size: 1.6rem;
+            filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.5));
+            animation: pulse-icon 2.5s infinite;
+        }
+
+        @keyframes pulse-icon {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.1);
+                filter: drop-shadow(0 0 18px rgba(250, 204, 21, 0.8));
+            }
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1.2rem;
+            align-items: center;
+        }
+
+        .nav-tab-btn {
+            background: none;
+            border: none;
+            color: var(--text-gray);
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 8px 16px;
+            border-radius: 100px;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .nav-tab-btn:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .nav-tab-btn.active {
+            color: var(--cyan-accent);
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.2);
+        }
+
+        .btn-live-dashboard {
+            background: linear-gradient(135deg, #0284c7, #38bdf8);
+            color: #fff !important;
+            padding: 8px 22px;
+            border-radius: 100px;
+            border: none;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(56, 189, 248, 0.35);
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .btn-live-dashboard:hover {
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 0 8px 25px rgba(56, 189, 248, 0.6);
+        }
+
+        /* SPA transitions */
+        .spa-view {
+            display: none;
+            opacity: 0;
+            transform: scale(0.95) translateY(30px);
+            transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1), transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+            width: 100%;
+        }
+
+        .spa-view.active-view {
+            display: block;
+            opacity: 1;
+            transform: scale(1) translateY(0);
+            animation: viewFadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes viewFadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95) translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        /* Hero */
+        .hero-container {
+            max-width: 950px;
+            margin: 4.5rem auto 3rem auto;
+            text-align: center;
+            padding: 0 1.5rem;
+            animation: slideDown 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .badge-style {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 18px;
+            background: rgba(56, 189, 248, 0.08);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            border-radius: 100px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--cyan-accent);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 1.2rem;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.15);
+        }
+
+        h1 {
+            font-size: 3.2rem;
+            font-weight: 900;
+            line-height: 1.18;
+            letter-spacing: -0.02em;
+            margin-bottom: 1.2rem;
+            background: linear-gradient(135deg, #ffffff 30%, #cbd5e1 70%, #64748b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero-tagline {
+            font-size: 1.18rem;
+            color: var(--text-gray);
+            margin-bottom: 2rem;
+        }
+
+        .hero-cta-group {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: #fff;
+            padding: 10px 24px;
+            border-radius: 100px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.12);
+            transform: translateY(-2px);
+        }
+
+        .section-wrapper {
+            max-width: 1200px;
+            margin: 5rem auto;
+            padding: 0 1.5rem;
+            perspective: 1200px;
+        }
+
+        .section-header {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 1.8rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #fff;
+        }
+
+        .section-header i {
+            color: var(--cyan-accent);
+        }
+
+        .two-col-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 1.8rem;
+        }
+
+        .card {
+            background: var(--card-bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 2rem;
+            backdrop-filter: blur(20px);
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+
+        .card h3 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 0.9rem;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transform: translateZ(20px);
+        }
+
+        .card ul {
+            list-style: none;
+            margin-top: 10px;
+            transform: translateZ(15px);
+        }
+
+        .card li {
+            margin-bottom: 0.8rem;
+            color: var(--text-gray);
+            font-size: 0.95rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .image-box {
+            background: var(--card-bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 1.4rem;
+            margin-bottom: 2.5rem;
+            backdrop-filter: blur(20px);
+            transform-style: preserve-3d;
+            transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .image-box img {
+            width: 100%;
+            height: auto;
+            border-radius: 16px;
+            display: block;
+        }
+
+        .image-caption {
+            margin-top: 1rem;
+            font-size: 0.92rem;
+            color: var(--text-gray);
+            text-align: center;
+        }
+
+        /* Radial Timers */
+        .timer-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1.8rem;
+            margin-top: 1.5rem;
+            perspective: 1200px;
+        }
+
+        .timer-card {
+            background: var(--card-bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 2.2rem;
+            backdrop-filter: blur(20px);
+            position: relative;
+            text-align: center;
+            transform-style: preserve-3d;
+            transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .timer-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            border-radius: 24px 24px 0 0;
+        }
+
+        .timer-card.full-strength::before {
+            background: linear-gradient(90deg, #facc15, #f97316);
+            box-shadow: 0 0 15px #facc15;
+        }
+
+        .timer-card.standby-mode::before {
+            background: linear-gradient(90deg, #38bdf8, #818cf8);
+            box-shadow: 0 0 15px #38bdf8;
+        }
+
+        .timer-card-icon {
+            font-size: 3rem;
+            margin-bottom: 0.8rem;
+            display: block;
+            transform: translateZ(25px);
+        }
+
+        .timer-card.full-strength .timer-card-icon {
+            color: #facc15;
+        }
+
+        .timer-card.standby-mode .timer-card-icon {
+            color: #38bdf8;
+        }
+
+        .timer-card h3 {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: #fff;
+            margin-bottom: 0.3rem;
+            transform: translateZ(20px);
+        }
+
+        .timer-subtitle {
+            font-size: 0.85rem;
+            color: var(--text-gray);
+            margin-bottom: 1.5rem;
+            transform: translateZ(15px);
+        }
+
+        .ring-wrapper {
+            position: relative;
+            width: 155px;
+            height: 155px;
+            margin: 0 auto 1.5rem auto;
+            transform: translateZ(30px);
+        }
+
+        .ring-svg {
+            transform: rotate(-90deg);
+            width: 155px;
+            height: 155px;
+        }
+
+        .ring-track {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.06);
+            stroke-width: 10;
+        }
+
+        .ring-fill {
+            fill: none;
+            stroke-width: 10;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 1s linear;
+        }
+
+        .full-strength .ring-fill {
+            stroke: url(#gradFull);
+        }
+
+        .standby-mode .ring-fill {
+            stroke: url(#gradStandby);
+        }
+
+        .ring-center-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .ring-time {
+            font-size: 1.75rem;
+            font-weight: 900;
+            color: #fff;
+            display: block;
+        }
+
+        .ring-label {
+            font-size: 0.72rem;
+            color: var(--text-gray);
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .time-ranges {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            margin-bottom: 1.5rem;
+            transform: translateZ(15px);
+        }
+
+        .range-pill {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 12px;
+            padding: 9px 16px;
+            font-size: 0.85rem;
+        }
+
+        .range-pill .range-val {
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .active-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 6px 16px;
+            border-radius: 100px;
+            transform: translateZ(10px);
+        }
+
+        .full-strength .active-badge {
+            background: rgba(250, 204, 21, 0.12);
+            color: #facc15;
+        }
+
+        .standby-mode .active-badge {
+            background: rgba(56, 189, 248, 0.12);
+            color: #38bdf8;
+        }
+
+        .timer-summary {
+            background: var(--card-bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 1.8rem 2.2rem;
+            backdrop-filter: blur(20px);
+            margin-top: 1.8rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            justify-content: space-around;
+            align-items: center;
+        }
+
+        .summary-stat {
+            text-align: center;
+        }
+
+        .summary-stat .stat-val {
+            font-size: 1.8rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #facc15, #38bdf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .summary-stat .stat-lbl {
+            font-size: 0.8rem;
+            color: var(--text-gray);
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-top: 4px;
+        }
+
+        .summary-divider {
+            width: 1px;
+            height: 45px;
+            background: var(--border-color);
+        }
+
+        .reset-btn {
+            background: rgba(244, 63, 94, 0.12);
+            color: var(--rose-accent);
+            border: 1px solid rgba(244, 63, 94, 0.3);
+            padding: 8px 18px;
+            border-radius: 100px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .reset-btn:hover {
+            background: rgba(244, 63, 94, 0.25);
+            transform: scale(1.05);
+        }
+
+        /* Team Cards */
+        .team-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+            gap: 2.2rem;
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            perspective: 1200px;
+        }
+
+        .member-card {
+            background: var(--card-bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 2.4rem 1.6rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            backdrop-filter: blur(20px);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transform-style: preserve-3d;
+            transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+
+        .member-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--card-accent, #38bdf8);
+            box-shadow: 0 0 15px var(--card-accent, #38bdf8);
+        }
+
+        .card-leader {
+            --card-accent: var(--yellow-accent);
+        }
+
+        .card-tech {
+            --card-accent: var(--cyan-accent);
+        }
+
+        .card-comm {
+            --card-accent: var(--emerald-accent);
+        }
+
+        .card-pres {
+            --card-accent: var(--purple-accent);
+        }
+
+        .photo-slot {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: #0b1120;
+            padding: 4px;
+            position: relative;
+            margin-bottom: 1.4rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transform: translateZ(30px);
+        }
+
+        .photo-slot::after {
+            content: "";
+            position: absolute;
+            inset: -4px;
+            border-radius: 50%;
+            background: conic-gradient(from 0deg, transparent 40%, var(--card-accent) 100%);
+            z-index: 0;
+            animation: spinRing 5s linear infinite;
+        }
+
+        @keyframes spinRing {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .photo-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            overflow: hidden;
+            position: relative;
+            z-index: 1;
+            background: #0f172a;
+        }
+
+        .photo-inner img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.5s ease;
+        }
+
+        .member-card:hover .photo-inner img {
+            transform: scale(1.12);
+        }
+
+        .member-name {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: #fff;
+            margin-bottom: 0.3rem;
+            transform: translateZ(25px);
+        }
+
+        .member-role {
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: var(--card-accent);
+            text-transform: uppercase;
+            margin-bottom: 1rem;
+            transform: translateZ(20px);
+        }
+
+        .member-desc {
+            font-size: 0.85rem;
+            color: var(--text-gray);
+            background: rgba(255, 255, 255, 0.03);
+            padding: 8px 16px;
+            border-radius: 100px;
+            border: 1px solid var(--border-color);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transform: translateZ(15px);
+        }
+
+        /* Telemetry Cards */
+        .aqi-emergency-section {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto 2rem auto;
+            border-radius: 20px;
+            padding: 1.5rem 2rem;
+            background: rgba(15, 22, 36, 0.7);
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(20px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1.5rem;
+            transition: all 0.4s ease;
+        }
+
+        .aqi-emergency-section.danger-state {
+            background: rgba(244, 63, 94, 0.14);
+            border-color: rgba(244, 63, 94, 0.5);
+            box-shadow: 0 0 35px rgba(244, 63, 94, 0.25);
+            animation: emergencyPulse 2s infinite alternate;
+        }
+
+        @keyframes emergencyPulse {
+            0% {
+                box-shadow: 0 0 20px rgba(244, 63, 94, 0.2);
+            }
+            100% {
+                box-shadow: 0 0 45px rgba(244, 63, 94, 0.45);
+            }
+        }
+
+        .emergency-left {
+            display: flex;
+            align-items: center;
+            gap: 1.2rem;
+        }
+
+        .emergency-icon-ring {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--cyan-accent);
+        }
+
+        .danger-state .emergency-icon-ring {
+            background: rgba(244, 63, 94, 0.2);
+            border-color: var(--rose-accent);
+            color: var(--rose-accent);
+            animation: ringFlash 1s infinite alternate;
+        }
+
+        @keyframes ringFlash {
+            from {
+                transform: scale(1);
+            }
+            to {
+                transform: scale(1.08);
+            }
+        }
+
+        .emergency-info h3 {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .emergency-info p {
+            font-size: 0.88rem;
+            color: var(--text-gray);
+            margin-top: 2px;
+        }
+
+        .emergency-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .alert-status-pill {
+            padding: 6px 16px;
+            border-radius: 100px;
+            font-size: 0.82rem;
+            font-weight: 800;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.25);
+            color: var(--emerald-accent);
+        }
+
+        .danger-state .alert-status-pill {
+            background: rgba(244, 63, 94, 0.2);
+            border-color: var(--rose-accent);
+            color: var(--rose-accent);
+        }
+
+        .audio-toggle-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-color);
+            color: #fff;
+            padding: 6px 14px;
+            border-radius: 100px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .audio-toggle-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .telemetry-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1.8rem;
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            perspective: 1200px;
+        }
+
+        .tele-card {
+            background: var(--card-bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 1.8rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            backdrop-filter: blur(20px);
+            position: relative;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+            overflow: hidden;
+        }
+
+        .tele-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--tele-accent, var(--cyan-accent));
+            box-shadow: 0 0 15px var(--tele-accent, var(--cyan-accent));
+        }
+
+        .tele-card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transform: translateZ(20px);
+        }
+
+        .tele-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-gray);
+            text-transform: uppercase;
+        }
+
+        .tele-icon-box {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-color);
+            color: var(--tele-accent);
+        }
+
+        .val-container {
+            margin: 1.4rem 0;
+            display: flex;
+            align-items: baseline;
+            gap: 0.4rem;
+            transform: translateZ(25px);
+        }
+
+        .val {
+            font-size: 2.8rem;
+            font-weight: 900;
+            color: #fff;
+        }
+
+        .unit {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text-gray);
+        }
+
+        .sub-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.82rem;
+            color: var(--text-gray);
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            padding-top: 0.9rem;
+            transform: translateZ(15px);
+        }
+
+        .inspect-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            color: var(--tele-accent);
+            font-weight: 700;
+        }
+
+        .tele-temp {
+            --tele-accent: var(--rose-accent);
+        }
+
+        .tele-hum {
+            --tele-accent: var(--cyan-accent);
+        }
+
+        .tele-aqi {
+            --tele-accent: var(--emerald-accent);
+        }
+
+        .tele-light {
+            --tele-accent: var(--yellow-accent);
+        }
+
+        .tele-motion {
+            --tele-accent: var(--purple-accent);
+        }
+
+        .tele-mode {
+            --tele-accent: #38bdf8;
+        }
+
+        /* Modals */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 7, 13, 0.85);
+            backdrop-filter: blur(25px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.4s ease, visibility 0.4s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-card {
+            background: rgba(18, 26, 44, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 28px;
+            max-width: 650px;
+            width: 100%;
+            padding: 2.2rem;
+            position: relative;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.8), 0 0 50px var(--modal-accent, rgba(56, 189, 248, 0.3));
+            transform: scale(0.7) translateY(60px) rotateX(15deg);
+            opacity: 0;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.4s ease;
+        }
+
+        .modal-overlay.active .modal-card {
+            transform: scale(1) translateY(0) rotateX(0deg);
+            opacity: 1;
+        }
+
+        .modal-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--modal-accent, var(--cyan-accent));
+            box-shadow: 0 0 20px var(--modal-accent, var(--cyan-accent));
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 1.2rem;
+            right: 1.2rem;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-color);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .modal-close:hover {
+            background: rgba(244, 63, 94, 0.2);
+            color: var(--rose-accent);
+            transform: rotate(90deg) scale(1.1);
+        }
+
+        .modal-avatar-box {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            padding: 4px;
+            background: #0b1120;
+            border: 2px solid var(--modal-accent, var(--cyan-accent));
+            box-shadow: 0 0 25px var(--modal-accent, rgba(56, 189, 248, 0.4));
+            flex-shrink: 0;
+        }
+
+        .modal-avatar-box img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .meta-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 100px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-color);
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #e2e8f0;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .info-box {
+            background: rgba(10, 15, 28, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.1rem 1.3rem;
+            margin-bottom: 0.8rem;
+        }
+
+        .info-box h4 {
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-gray);
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .info-box h4 i {
+            color: var(--modal-accent, var(--cyan-accent));
+            font-size: 1rem;
+        }
+
+        .info-box p {
+            font-size: 0.92rem;
+            color: #cbd5e1;
+            line-height: 1.5;
+            font-weight: 500;
+        }
+
+        .full-width {
+            grid-column: span 2;
+        }
+
+        .skills-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .skill-chip {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #fff;
+            padding: 4px 12px;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+
+        footer {
+            text-align: center;
+            padding: 3.5rem 1.5rem;
+            border-top: 1px solid var(--border-color);
+            color: var(--text-gray);
+            font-size: 0.88rem;
+            margin-top: 5rem;
+            background: rgba(5, 7, 13, 0.6);
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.3rem;
+            }
+
+            .section-header {
+                font-size: 1.6rem;
+            }
+
+            .summary-divider {
+                display: none;
+            }
+
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .full-width {
+                grid-column: span 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="ambient-glow orb-1"></div>
+    <div class="ambient-glow orb-2"></div>
+    <div class="ambient-glow orb-3"></div>
+
+    <!-- Navigation -->
+    <nav>
+        <div class="brand" onclick="switchView('overviewView')">
+            <i class="ph-bold ph-lightning"></i>
+            <span>Smart City Micro-Grid</span>
+        </div>
+        <div class="nav-links">
+            <button class="nav-tab-btn active" id="tabOverview" onclick="switchView('overviewView')">Overview</button>
+            <button class="nav-tab-btn" id="tabTeam" onclick="switchView('teamView')">Team</button>
+            <button class="btn-live-dashboard" id="tabLive" onclick="switchView('liveView')">
+                <i class="ph-bold ph-gauge"></i> Live Data Hub
+            </button>
+        </div>
+    </nav>
+
+    <!-- VIEW 1: Project Overview -->
+    <div class="spa-view active-view" id="overviewView">
+        <header class="hero-container">
+            <div class="badge-style">
+                <i class="ph-bold ph-shield-check"></i> Smart Infrastructure &amp; Urban Safety
+            </div>
+            <h1>Micro-Grid Smart Streetlight &amp; Air Quality Monitoring Node</h1>
+            <p class="hero-tagline">
+                Adaptive lighting and real-time environmental awareness for cleaner, safer, and energy-conscious cities.
+            </p>
+            <div class="hero-cta-group">
+                <button class="btn-live-dashboard" onclick="switchView('liveView')"
+                    style="font-size: 1rem; padding: 12px 28px">
+                    <i class="ph-bold ph-chart-line-up"></i> Open Live Telemetry Hub
+                </button>
+                <button class="btn-secondary" onclick="switchView('teamView')">
+                    <i class="ph-bold ph-users-three"></i> Team Profile
+                </button>
+            </div>
+        </header>
+
+        <!-- Problem Statement -->
+        <section id="problem" class="section-wrapper">
+            <h2 class="section-header">
+                <i class="ph-bold ph-warning-circle"></i> Urban Challenges &amp; Limitations
+            </h2>
+            <div class="two-col-grid">
+                <div class="card" style="border-top: 4px solid var(--rose-accent)" data-tilt>
+                    <h3><i class="ph-bold ph-x-circle" style="color: var(--rose-accent)"></i> Traditional Shortcomings</h3>
+                    <ul>
+                        <li><i class="ph-bold ph-arrow-right" style="color: var(--rose-accent)"></i> <strong>Excess Power Draw:</strong> Conventional streetlights run at constant 100% brightness even on empty roads.</li>
+                        <li><i class="ph-bold ph-arrow-right" style="color: var(--rose-accent)"></i> <strong>Sparse Environmental Data:</strong> Dedicated monitoring stations are costly, leaving large municipal gaps.</li>
+                        <li><i class="ph-bold ph-arrow-right" style="color: var(--rose-accent)"></i> <strong>Static Operation:</strong> Older systems lack local motion sensitivity and day/night transitions.</li>
+                    </ul>
+                </div>
+                <div class="card" style="border-top: 4px solid var(--emerald-accent)" data-tilt>
+                    <h3><i class="ph-bold ph-check-circle" style="color: var(--emerald-accent)"></i> Smart Pole Architecture</h3>
+                    <ul>
+                        <li><i class="ph-bold ph-check" style="color: var(--emerald-accent)"></i> <strong>Edge Sensing:</strong> Integrated ESP32 node reading LDR, PIR, MQ-135, and DHT11 sensors.</li>
+                        <li><i class="ph-bold ph-check" style="color: var(--emerald-accent)"></i> <strong>Adaptive Dimming:</strong> Automated PWM transitions with a non-blocking 20-second active hold.</li>
+                        <li><i class="ph-bold ph-check" style="color: var(--emerald-accent)"></i> <strong>Live Telemetry:</strong> Real-time streaming of pollution levels, temperature, and motion triggers to the cloud.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Architecture & Flow -->
+        <section id="solution" class="section-wrapper">
+            <h2 class="section-header">
+                <i class="ph-bold ph-tree-structure"></i> System Architecture &amp; Dataflow
+            </h2>
+            <div class="image-box" data-tilt>
+                <img src="system-architecture.jpg" alt="System Architecture Diagram" />
+                <div class="image-caption">
+                    <i class="ph-bold ph-info"></i>
+                    <span><strong>Figure 1:</strong> System Dataflow — Sensor acquisition, LED PWM dimming, and Blynk Cloud telemetry.</span>
+                </div>
+            </div>
+            <div class="two-col-grid">
+                <div class="card" style="border-top: 4px solid var(--cyan-accent)" data-tilt>
+                    <h3><i class="ph-bold ph-sliders" style="color: var(--cyan-accent)"></i> Lighting Control Logic</h3>
+                    <ul>
+                        <li><i class="ph-bold ph-sun" style="color: var(--yellow-accent)"></i> <strong>Daytime:</strong> Ambient light threshold keeps the fixture off (0% PWM).</li>
+                        <li><i class="ph-bold ph-moon" style="color: var(--cyan-accent)"></i> <strong>Night Standby:</strong> Runs at a dimmed 30% level for basic visibility and energy conservation.</li>
+                        <li><i class="ph-bold ph-person-simple-walk" style="color: #f97316"></i> <strong>Motion Detection:</strong> PIR triggers immediate 100% illumination with a 20s cooldown.</li>
+                    </ul>
+                </div>
+                <div class="card" style="border-top: 4px solid var(--emerald-accent)" data-tilt>
+                    <h3><i class="ph-bold ph-cloud-arrow-up" style="color: var(--emerald-accent)"></i> Environmental Telemetry</h3>
+                    <ul>
+                        <li><i class="ph-bold ph-wind" style="color: var(--emerald-accent)"></i> <strong>Air Quality:</strong> MQ-135 tracks gas/smoke levels via ADC1 (GPIO 35).</li>
+                        <li><i class="ph-bold ph-thermometer" style="color: var(--rose-accent)"></i> <strong>Atmospheric Data:</strong> DHT11 provides regular ambient temperature and relative humidity readings.</li>
+                        <li><i class="ph-bold ph-broadcast" style="color: var(--cyan-accent)"></i> <strong>Cloud Sync:</strong> Fast REST updates pushed on a regular interval to the regional server.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Hardware & Circuit -->
+        <section id="circuit" class="section-wrapper">
+            <h2 class="section-header">
+                <i class="ph-bold ph-cpu"></i> Hardware Pin Configuration &amp; Circuit Layout
+            </h2>
+            <div class="image-box" data-tilt>
+                <img src="circuit-breadboard.jpg" alt="Circuit Wiring Diagram" />
+                <div class="image-caption">
+                    <i class="ph-bold ph-circuit-board"></i>
+                    <span><strong>Figure 2:</strong> Breadboard Prototype — ESP32 NodeMCU connections for PIR, LDR, MQ-135, DHT11, and the PWM LED driver.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Analytics & Timers -->
+        <section id="timer" class="section-wrapper">
+            <h2 class="section-header">
+                <i class="ph-bold ph-timer"></i> Streetlight Duration &amp; Energy Analytics
+            </h2>
+
+            <svg width="0" height="0" style="position:absolute">
+                <defs>
+                    <linearGradient id="gradFull" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#facc15" />
+                        <stop offset="100%" stop-color="#f97316" />
+                    </linearGradient>
+                    <linearGradient id="gradStandby" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#38bdf8" />
+                        <stop offset="100%" stop-color="#818cf8" />
+                    </linearGradient>
+                </defs>
+            </svg>
+
+            <div class="timer-grid">
+                <div class="timer-card full-strength" data-tilt>
+                    <i class="ph-bold ph-sun timer-card-icon"></i>
+                    <h3>Full Strength — 100%</h3>
+                    <p class="timer-subtitle">Motion triggered · Active 100% illumination</p>
+
+                    <div class="ring-wrapper">
+                        <svg class="ring-svg" viewBox="0 0 155 155">
+                            <circle class="ring-track" cx="77.5" cy="77.5" r="60" />
+                            <circle class="ring-fill" id="ringFull" cx="77.5" cy="77.5" r="60" stroke-dasharray="376.99"
+                                stroke-dashoffset="376.99" />
+                        </svg>
+                        <div class="ring-center-text">
+                            <span class="ring-time" id="fullTimeDisplay">00:00</span>
+                            <span class="ring-label">elapsed</span>
+                        </div>
+                    </div>
+
+                    <div class="time-ranges">
+                        <div class="range-pill">
+                            <span><i class="ph-bold ph-clock"></i> Active Time</span>
+                            <span class="range-val" id="fullDurationPill">—</span>
+                        </div>
+                        <div class="range-pill">
+                            <span><i class="ph-bold ph-lightning"></i> Trigger</span>
+                            <span class="range-val">PIR Sensor (V4)</span>
+                        </div>
+                    </div>
+
+                    <div class="active-badge" id="badgeFull">
+                        <span class="status-dot"></span> <span id="badgeFullText">Syncing status...</span>
+                    </div>
+                </div>
+
+                <div class="timer-card standby-mode" data-tilt>
+                    <i class="ph-bold ph-moon-stars timer-card-icon"></i>
+                    <h3>Standby Mode — 30%</h3>
+                    <p class="timer-subtitle">No motion · Night economy mode</p>
+
+                    <div class="ring-wrapper">
+                        <svg class="ring-svg" viewBox="0 0 155 155">
+                            <circle class="ring-track" cx="77.5" cy="77.5" r="60" />
+                            <circle class="ring-fill" id="ringStandby" cx="77.5" cy="77.5" r="60"
+                                stroke-dasharray="376.99" stroke-dashoffset="376.99" />
+                        </svg>
+                        <div class="ring-center-text">
+                            <span class="ring-time" id="standbyTimeDisplay">00:00:00</span>
+                            <span class="ring-label">in standby</span>
+                        </div>
+                    </div>
+
+                    <div class="time-ranges">
+                        <div class="range-pill">
+                            <span><i class="ph-bold ph-clock"></i> Standby Time</span>
+                            <span class="range-val" id="standbyDurationPill">—</span>
+                        </div>
+                        <div class="range-pill">
+                            <span><i class="ph-bold ph-sun-dim"></i> Solar Mode</span>
+                            <span class="range-val" id="ldrModePill">—</span>
+                        </div>
+                    </div>
+
+                    <div class="active-badge" id="badgeStandby">
+                        <span class="status-dot"></span> <span id="badgeStandbyText">Syncing status...</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timer-summary">
+                <div class="summary-stat">
+                    <span class="stat-val" id="statFullSessions">0</span>
+                    <span class="stat-lbl">Full-Power Triggers</span>
+                </div>
+                <div class="summary-divider"></div>
+                <div class="summary-stat">
+                    <span class="stat-val" id="statFullTotal">0 sec</span>
+                    <span class="stat-lbl">Total 100% Time</span>
+                </div>
+                <div class="summary-divider"></div>
+                <div class="summary-stat">
+                    <span class="stat-val" id="statStandbyTotal">0 sec</span>
+                    <span class="stat-lbl">Total Standby Time</span>
+                </div>
+            </div>
+
+            <div style="text-align: center; margin-top: 1.2rem;">
+                <button class="reset-btn" onclick="resetStoredTimers()">
+                    <i class="ph-bold ph-arrow-counter-clockwise"></i> Reset Accumulated Stats
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <!-- VIEW 2: Team Profiles -->
+    <div class="spa-view" id="teamView">
+        <header class="hero-container">
+            <div class="badge-style"><i class="ph-bold ph-users-three"></i> Team Profile</div>
+            <h1>APEX INNOVATORS</h1>
+            <p class="hero-tagline">Engineers and developers behind the smart streetlight and telemetry node project.</p>
+        </header>
+
+        <section class="section-wrapper">
+            <div class="team-grid">
+                <!-- Hrit Talukdar -->
+                <div class="member-card card-leader" onclick="openMemberModal('hrit')" data-tilt>
+                    <div class="photo-slot">
+                        <div class="photo-inner"><img src="Hrit.jpg" alt="Hrit Talukdar"></div>
+                    </div>
+                    <h2 class="member-name">Hrit Talukdar</h2>
+                    <div class="member-role">Team Leader</div>
+                    <div class="member-desc"><i class="ph-bold ph-cpu"></i> IoT Architecture &amp; Hardware</div>
+                </div>
+
+                <!-- Bigyan Jyoti Rout -->
+                <div class="member-card card-tech" onclick="openMemberModal('bigyan')" data-tilt>
+                    <div class="photo-slot">
+                        <div class="photo-inner"><img src="Bigyan.jpg" alt="Bigyan Jyoti Rout"></div>
+                    </div>
+                    <h2 class="member-name">Bigyan Jyoti Rout</h2>
+                    <div class="member-role">Technical Lead</div>
+                    <div class="member-desc"><i class="ph-bold ph-code"></i> Firmware &amp; Web Interface</div>
+                </div>
+
+                <!-- Sanjeev Kumar Mahapatro -->
+                <div class="member-card card-comm" onclick="openMemberModal('sanjeev')" data-tilt>
+                    <div class="photo-slot">
+                        <div class="photo-inner"><img src="sanjeev.jpg" alt="Sanjeev Kumar Mahapatro"></div>
+                    </div>
+                    <h2 class="member-name">Sanjeev Kumar Mahapatro</h2>
+                    <div class="member-role">Communications Lead</div>
+                    <div class="member-desc"><i class="ph-bold ph-megaphone-simple"></i> Documentation &amp; Strategy</div>
+                </div>
+
+                <!-- Shayan Saha -->
+                <div class="member-card card-pres" onclick="openMemberModal('shayan')" data-tilt>
+                    <div class="photo-slot">
+                        <div class="photo-inner"><img src="shayan.jpg" alt="Shayan Saha"></div>
+                    </div>
+                    <h2 class="member-name">Shayan Saha</h2>
+                    <div class="member-role">Presentation Lead</div>
+                    <div class="member-desc"><i class="ph-bold ph-presentation-chart"></i> Pitch &amp; Live Demo</div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- VIEW 3: Live Telemetry Dashboard -->
+    <div class="spa-view" id="liveView">
+        <header class="hero-container" style="margin-bottom: 2rem;">
+            <div class="badge-style"><i class="ph-bold ph-broadcast"></i> Live Cloud Feed</div>
+            <h1>Live Node Telemetry</h1>
+            <p class="hero-tagline">Real-time metrics streaming from the ESP32 via Blynk REST API</p>
+        </header>
+
+        <!-- AQI Alert Section -->
+        <div class="aqi-emergency-section" id="emergencySection">
+            <div class="emergency-left">
+                <div class="emergency-icon-ring" id="emergencyIcon">
+                    <i class="ph-bold ph-wind"></i>
+                </div>
+                <div class="emergency-info">
+                    <h3 id="emergencyHeading"><i class="ph-bold ph-shield-check"
+                            style="color: var(--emerald-accent);"></i> Air Quality: Normal</h3>
+                    <p id="emergencyDesc">MQ-135 sensor detecting clean ambient air. Siren arms above 900 AQI.</p>
+                </div>
+            </div>
+            <div class="emergency-actions">
+                <div class="alert-status-pill" id="emergencyPill">STANDBY</div>
+                <button class="audio-toggle-btn" onclick="testAudioAlarm()">
+                    <i class="ph-bold ph-speaker-high"></i> Test Siren
+                </button>
+            </div>
+        </div>
+
+        <!-- Telemetry Cards -->
+        <div class="telemetry-grid">
+            <!-- Temperature -->
+            <div class="tele-card tele-temp" onclick="openSensorModal('temp')" data-tilt>
+                <div class="tele-card-head">
+                    <span class="tele-title">Temperature</span>
+                    <div class="tele-icon-box"><i class="ph-bold ph-thermometer-simple"></i></div>
+                </div>
+                <div class="val-container">
+                    <span class="val" id="temp">--</span>
+                    <span class="unit">°C</span>
+                </div>
+                <div class="sub-bar">
+                    <span>DHT11</span>
+                    <span class="inspect-badge"><i class="ph-bold ph-cpu"></i> Inspect</span>
+                </div>
+            </div>
+
+            <!-- Humidity -->
+            <div class="tele-card tele-hum" onclick="openSensorModal('hum')" data-tilt>
+                <div class="tele-card-head">
+                    <span class="tele-title">Relative Humidity</span>
+                    <div class="tele-icon-box"><i class="ph-bold ph-drop"></i></div>
+                </div>
+                <div class="val-container">
+                    <span class="val" id="hum">--</span>
+                    <span class="unit">%</span>
+                </div>
+                <div class="sub-bar">
+                    <span>DHT11</span>
+                    <span class="inspect-badge"><i class="ph-bold ph-cpu"></i> Inspect</span>
+                </div>
+            </div>
+
+            <!-- AQI -->
+            <div class="tele-card tele-aqi" onclick="openSensorModal('aqi')" data-tilt>
+                <div class="tele-card-head">
+                    <span class="tele-title">Air Quality</span>
+                    <div class="tele-icon-box"><i class="ph-bold ph-wind"></i></div>
+                </div>
+                <div class="val-container">
+                    <span class="val" id="aqi">--</span>
+                    <span class="unit">AQI</span>
+                </div>
+                <div class="sub-bar">
+                    <span>MQ-135</span>
+                    <span class="inspect-badge" id="aqi-badge">Clean</span>
+                </div>
+            </div>
+
+            <!-- Streetlight PWM -->
+            <div class="tele-card tele-light" onclick="openSensorModal('light')" data-tilt>
+                <div class="tele-card-head">
+                    <span class="tele-title">Lamp Output</span>
+                    <div class="tele-icon-box"><i class="ph-bold ph-lightbulb-filament"></i></div>
+                </div>
+                <div class="val-container">
+                    <span class="val" id="light">--</span>
+                    <span class="unit">%</span>
+                </div>
+                <div class="sub-bar">
+                    <span>LEDC PWM</span>
+                    <span class="inspect-badge"><i class="ph-bold ph-cpu"></i> Inspect</span>
+                </div>
+            </div>
+
+            <!-- PIR Motion -->
+            <div class="tele-card tele-motion" onclick="openSensorModal('motion')" data-tilt>
+                <div class="tele-card-head">
+                    <span class="tele-title">Motion Sensor</span>
+                    <div class="tele-icon-box"><i class="ph-bold ph-person-simple-walk"></i></div>
+                </div>
+                <div class="val-container">
+                    <span class="val" id="motion" style="font-size: 1.5rem">STANDBY</span>
+                </div>
+                <div class="sub-bar">
+                    <span>HC-SR501 PIR</span>
+                    <span class="inspect-badge"><i class="ph-bold ph-cpu"></i> Inspect</span>
+                </div>
+            </div>
+
+            <!-- Solar LDR -->
+            <div class="tele-card tele-mode" onclick="openSensorModal('mode')" data-tilt>
+                <div class="tele-card-head">
+                    <span class="tele-title">Ambient Mode</span>
+                    <div class="tele-icon-box"><i class="ph-bold ph-sun-dim"></i></div>
+                </div>
+                <div class="val-container">
+                    <span class="val" id="mode" style="font-size: 1.8rem">DAY</span>
+                </div>
+                <div class="sub-bar">
+                    <span>LDR Sensor</span>
+                    <span class="inspect-badge"><i class="ph-bold ph-cpu"></i> Inspect</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 1: Team Member Profile -->
+    <div class="modal-overlay" id="memberModal">
+        <div class="modal-card" id="memberModalCard">
+            <button class="modal-close" onclick="closeModal('memberModal')"><i class="ph-bold ph-x"></i></button>
+
+            <div style="display: flex; align-items: center; gap: 1.8rem; margin-bottom: 2rem;">
+                <div class="modal-avatar-box">
+                    <img id="mPhoto" src="" alt="Member">
+                </div>
+                <div>
+                    <h2 id="mName" style="font-size: 1.8rem; font-weight: 800; color: #fff; margin-bottom: 4px;">Member Name</h2>
+                    <div id="mRole"
+                        style="font-size: 0.95rem; font-weight: 700; color: var(--modal-accent); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px;">
+                        Role</div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                        <span class="meta-pill"><i class="ph-bold ph-identification-card"></i> ID: <strong id="mId">25CSE...</strong></span>
+                        <span class="meta-pill"><i class="ph-bold ph-student"></i> <span id="mYear">2nd Year, B.Tech</span></span>
+                        <span class="meta-pill"><i class="ph-bold ph-buildings"></i> <span id="mDept">CSE (AIML)</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-box">
+                <h4><i class="ph-bold ph-briefcase"></i> Role &amp; Contributions</h4>
+                <p id="mContributions">Project responsibilities and implementation details.</p>
+            </div>
+
+            <div class="info-box">
+                <h4><i class="ph-bold ph-lightning"></i> Technical Focus</h4>
+                <div class="skills-container" id="mSkills"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Sensor Diagnostics -->
+    <div class="modal-overlay" id="sensorModal">
+        <div class="modal-card" id="sensorModalCard">
+            <button class="modal-close" onclick="closeModal('sensorModal')"><i class="ph-bold ph-x"></i></button>
+
+            <div style="display: flex; align-items: center; gap: 1.5rem; margin-bottom: 1.8rem;">
+                <div id="sIconBox"
+                    style="width: 75px; height: 75px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 2.2rem; background: rgba(255,255,255,0.05); border: 2px solid var(--modal-accent); color: var(--modal-accent);">
+                    <i class="ph-bold ph-cpu"></i>
+                </div>
+                <div>
+                    <h2 id="sName" style="font-size: 1.6rem; font-weight: 800; color: #fff;">Sensor Name</h2>
+                    <div id="sSubtitle"
+                        style="font-size: 0.9rem; font-weight: 700; color: var(--modal-accent); text-transform: uppercase;">
+                        Diagnostics</div>
+                </div>
+            </div>
+
+            <div class="info-grid">
+                <div class="info-box">
+                    <h4><i class="ph-bold ph-circuit-board"></i> Hardware Specs</h4>
+                    <p id="sHardware">Model</p>
+                </div>
+                <div class="info-box">
+                    <h4><i class="ph-bold ph-git-commit"></i> ESP32 Pin</h4>
+                    <p id="sPin">GPIO</p>
+                </div>
+                <div class="info-box">
+                    <h4><i class="ph-bold ph-code"></i> Driver / Library</h4>
+                    <p id="sLibrary">Library</p>
+                </div>
+                <div class="info-box">
+                    <h4><i class="ph-bold ph-pulse"></i> Polling Rate</h4>
+                    <p id="sRoutine">Routine</p>
+                </div>
+                <div class="info-box full-width">
+                    <h4><i class="ph-bold ph-info"></i> Working Principles &amp; Logic</h4>
+                    <p id="sLogic">Operational details.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        Smart Streetlight &amp; Environmental Telemetry Node • APEX INNOVATORS
+    </footer>
+
+    <script>
+        // SPA View Switcher
+        function switchView(viewId) {
+            document.querySelectorAll('.spa-view').forEach(v => v.classList.remove('active-view'));
+            document.querySelectorAll('.nav-tab-btn').forEach(b => b.classList.remove('active'));
+
+            document.getElementById(viewId).classList.add('active-view');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            if (viewId === 'overviewView') document.getElementById('tabOverview').classList.add('active');
+            if (viewId === 'teamView') document.getElementById('tabTeam').classList.add('active');
+        }
+
+        // Web Audio Siren Generator
+        let audioCtx = null;
+        let lastBeepTime = 0;
+
+        function triggerEmergencySiren() {
+            const now = Date.now();
+            if (now - lastBeepTime < 2400) return;
+            lastBeepTime = now;
+
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === "suspended") audioCtx.resume();
+
+                const t0 = audioCtx.currentTime;
+                const osc1 = audioCtx.createOscillator();
+                const gain1 = audioCtx.createGain();
+                osc1.type = "sawtooth";
+
+                const osc2 = audioCtx.createOscillator();
+                const gain2 = audioCtx.createGain();
+                osc2.type = "sine";
+
+                osc1.frequency.setValueAtTime(960, t0);
+                osc1.frequency.exponentialRampToValueAtTime(720, t0 + 0.35);
+                osc2.frequency.setValueAtTime(480, t0);
+                osc2.frequency.exponentialRampToValueAtTime(360, t0 + 0.35);
+
+                osc1.frequency.setValueAtTime(960, t0 + 0.45);
+                osc1.frequency.exponentialRampToValueAtTime(720, t0 + 0.8);
+                osc2.frequency.setValueAtTime(480, t0 + 0.45);
+                osc2.frequency.exponentialRampToValueAtTime(360, t0 + 0.8);
+
+                gain1.gain.setValueAtTime(0.35, t0);
+                gain1.gain.exponentialRampToValueAtTime(0.01, t0 + 0.95);
+                gain2.gain.setValueAtTime(0.2, t0);
+                gain2.gain.exponentialRampToValueAtTime(0.01, t0 + 0.95);
+
+                osc1.connect(gain1);
+                osc2.connect(gain2);
+                gain1.connect(audioCtx.destination);
+                gain2.connect(audioCtx.destination);
+
+                osc1.start(t0);
+                osc2.start(t0);
+                osc1.stop(t0 + 0.95);
+                osc2.stop(t0 + 0.95);
+            } catch (e) {
+                console.log("Audio waiting for user interaction gesture.");
+            }
+        }
+
+        function testAudioAlarm() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            triggerEmergencySiren();
+        }
+
+        window.addEventListener("click", () => {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }, { once: true });
+
+        // Team Database
+        const membersData = {
+            hrit: {
+                name: "Hrit Talukdar",
+                role: "Team Leader & IoT Head",
+                photo: "Hrit.jpg",
+                id: "25CSEAIML212",
+                year: "2nd Year, B.Tech",
+                dept: "CSE (AI & ML)",
+                accent: "#facc15",
+                contributions: "Designed the IoT hardware layout, power rail distribution (5V and 3.3V common rails), sensor wiring for the MQ-135 and PIR modules, and coordinated development milestones across the team.",
+                skills: ["IoT Architecture", "Embedded Systems", "Hardware Calibration", "Microcontrollers", "Project Coordination"]
+            },
+            bigyan: {
+                name: "Bigyan Jyoti Rout",
+                role: "Technical Lead",
+                photo: "Bigyan.jpg",
+                id: "25CSEAIML176",
+                year: "2nd Year, B.Tech",
+                dept: "CSE (AI & ML)",
+                accent: "#38bdf8",
+                contributions: "Wrote the ESP32 C++ firmware (LEDC hardware PWM timer, non-blocking 20-second hold timer, and Blynk REST telemetry synchronization) and developed the front-end dashboard interface.",
+                skills: ["C++ Firmware", "ESP32 PWM", "HTML/CSS/JS", "Blynk REST API", "FreeRTOS"]
+            },
+            sanjeev: {
+                name: "Sanjeev Kumar Mahapatro",
+                role: "Communication Lead",
+                photo: "sanjeev.jpg",
+                id: "25CSEAIML188",
+                year: "2nd Year, B.Tech",
+                dept: "CSE (AI & ML)",
+                accent: "#10b981",
+                contributions: "Led technical documentation, research on urban air safety standards, municipal deployment strategy, and project reporting.",
+                skills: ["Technical Writing", "PR Strategy", "Public Safety Analytics", "Deployment Planning", "Resource Management"]
+            },
+            shayan: {
+                name: "Shayan Saha",
+                role: "Presentation Lead",
+                photo: "shayan.jpg",
+                id: "25CSEAIML211",
+                year: "2nd Year, B.Tech",
+                dept: "CSE (AI & ML)",
+                accent: "#c084fc",
+                contributions: "Created the project presentation materials, system diagrams, interactive deck visuals, and delivered the live hardware demonstration.",
+                skills: ["Product Pitching", "Visual Storytelling", "UI/UX Concept", "Live Demonstrations", "Keynote Design"]
+            }
+        };
+
+        // Sensor Database
+        const sensorDb = {
+            temp: {
+                name: "DHT11 Climate Sensor",
+                subtitle: "Temperature Telemetry (V0)",
+                icon: "ph-thermometer-simple",
+                accent: "#f43f5e",
+                hardware: "Capacitive NTC Thermistor (DHT11)",
+                pin: "GPIO 4 (Digital 1-Wire)",
+                library: "Adafruit DHT Sensor Library v1.4.6",
+                routine: "Non-blocking Timer: Polled every 3000ms",
+                logic: "Measures ambient temperature. Polled on an independent 3-second cycle to avoid communication collisions with the FreeRTOS Wi-Fi task."
+            },
+            hum: {
+                name: "DHT11 Climate Sensor",
+                subtitle: "Relative Humidity (V1)",
+                icon: "ph-drop",
+                accent: "#38bdf8",
+                hardware: "Resistive Humidity Element (DHT11)",
+                pin: "GPIO 4 (Shared 1-Wire Bus)",
+                library: "Adafruit Unified Sensor & DHT.h",
+                routine: "Synchronized with Temperature (3000ms)",
+                logic: "Calculates atmospheric moisture concentration, helping track humidity trends and potential overnight fog."
+            },
+            aqi: {
+                name: "MQ-135 Gas Sensor",
+                subtitle: "Air Quality Telemetry (V2)",
+                icon: "ph-wind",
+                accent: "#10b981",
+                hardware: "Tin Dioxide (SnO2) Semiconductor",
+                pin: "GPIO 35 (ADC1_CH7)",
+                library: "ESP32 Core ADC (12-bit Resolution: 0–4095)",
+                routine: "Sampled and smoothed every 500ms",
+                logic: "Heated tin dioxide reacts with smoke, alcohol, benzene, and CO2. Connected to ADC1 to prevent Wi-Fi RF interference. Triggers the siren if reading exceeds 900 AQI."
+            },
+            light: {
+                name: "LEDC High-Speed PWM Driver",
+                subtitle: "Streetlight Actuator (V3)",
+                icon: "ph-lightbulb-filament",
+                accent: "#facc15",
+                hardware: "Logic-Level N-Channel MOSFET + LED",
+                pin: "GPIO 18 (LEDC Channel 0)",
+                library: "esp32-hal-ledc.h",
+                routine: "5000Hz | 8-bit Resolution (0–255)",
+                logic: "Executes hardware PWM dimming: 0% in daytime, 30% standby at night, and 100% full illumination when motion is sensed."
+            },
+            motion: {
+                name: "HC-SR501 PIR Sensor",
+                subtitle: "Motion Detector (V4)",
+                icon: "ph-person-simple-walk",
+                accent: "#c084fc",
+                hardware: "Dual Element PIR with Fresnel Lens Array",
+                pin: "GPIO 27 (Digital Input)",
+                library: "ESP32 GPIO API (pinMode INPUT)",
+                routine: "Instant edge trigger with 20s hold delay",
+                logic: "Detects infrared movement from people and vehicles. Keeps illumination at 100% for 20 seconds after the last detected motion."
+            },
+            mode: {
+                name: "Photoresistor (LDR)",
+                subtitle: "Ambient Daylight Tracker (V5)",
+                icon: "ph-sun-dim",
+                accent: "#38bdf8",
+                hardware: "LDR in Voltage Divider",
+                pin: "GPIO 34 (ADC1_CH6)",
+                library: "analogRead() (0–3.3V)",
+                routine: "Calibrated threshold: 2000 ADC value",
+                logic: "Monitors daylight. When readings climb above 2000 in the dark, the firmware switches to Night Standby and enables PIR triggering."
+            }
+        };
+
+        // Modal Controls
+        function openMemberModal(key) {
+            const data = membersData[key];
+            if (!data) return;
+
+            const modal = document.getElementById("memberModal");
+            const card = document.getElementById("memberModalCard");
+            card.style.setProperty("--modal-accent", data.accent);
+
+            document.getElementById("mPhoto").src = data.photo;
+            document.getElementById("mName").innerText = data.name;
+            document.getElementById("mRole").innerText = data.role;
+            document.getElementById("mId").innerText = data.id;
+            document.getElementById("mYear").innerText = data.year;
+            document.getElementById("mDept").innerText = data.dept;
+            document.getElementById("mContributions").innerText = data.contributions;
+
+            const skillsContainer = document.getElementById("mSkills");
+            skillsContainer.innerHTML = "";
+            data.skills.forEach(skill => {
+                const chip = document.createElement("span");
+                chip.className = "skill-chip";
+                chip.innerText = skill;
+                skillsContainer.appendChild(chip);
+            });
+
+            modal.classList.add("active");
+            document.body.style.overflow = "hidden";
+        }
+
+        function openSensorModal(key) {
+            const data = sensorDb[key];
+            if (!data) return;
+
+            const modal = document.getElementById("sensorModal");
+            const card = document.getElementById("sensorModalCard");
+            card.style.setProperty("--modal-accent", data.accent);
+
+            document.getElementById("sIconBox").innerHTML = `<i class="ph-bold ${data.icon}"></i>`;
+            document.getElementById("sName").innerText = data.name;
+            document.getElementById("sSubtitle").innerText = data.subtitle;
+            document.getElementById("sHardware").innerText = data.hardware;
+            document.getElementById("sPin").innerText = data.pin;
+            document.getElementById("sLibrary").innerText = data.library;
+            document.getElementById("sRoutine").innerText = data.routine;
+            document.getElementById("sLogic").innerText = data.logic;
+
+            modal.classList.add("active");
+            document.body.style.overflow = "hidden";
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove("active");
+            document.body.style.overflow = "auto";
+        }
+
+        document.querySelectorAll('.modal-overlay').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.remove('active');
+                    document.body.style.overflow = 'auto';
+                }
+            });
+        });
+
+        // 3D Card Tilt Interaction
+        document.querySelectorAll("[data-tilt]").forEach((card) => {
+            card.addEventListener("mousemove", (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const rotateX = ((y - rect.height / 2) / (rect.height / 2)) * -10;
+                const rotateY = ((x - rect.width / 2) / (rect.width / 2)) * 10;
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.025, 1.025, 1.025)`;
+            });
+            card.addEventListener("mouseleave", () => {
+                card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;
+            });
+        });
+
+        // Telemetry & Duration Counters
+        const TIMER_AUTH = "8jqrL9wFisifcaavR22uFiZhtZwVd5Iv";
+        const TIMER_BASE = "https://blr1.blynk.cloud/external/api";
+        const CIRCUMFERENCE = 2 * Math.PI * 60;
+        const AQI_THRESHOLD = 900;
+
+        let fullTotalSecs = parseInt(localStorage.getItem('apex_full_total_secs') || '0', 10);
+        let fullSessionCount = parseInt(localStorage.getItem('apex_full_sessions') || '0', 10);
+        let standbyTotalSecs = parseInt(localStorage.getItem('apex_standby_total_secs') || '0', 10);
+
+        let fullActive = false, fullStartTime = null, fullElapsed = 0;
+        let standbyActive = false, standbyStartTime = null, standbyElapsed = 0;
+        let lastTick = Date.now();
+
+        const pad = n => String(n).padStart(2, "0");
+        const fmt2 = s => pad(Math.floor(s / 60)) + ":" + pad(s % 60);
+        const fmt3 = s => pad(Math.floor(s / 3600)) + ":" + pad(Math.floor((s % 3600) / 60)) + ":" + pad(s % 60);
+        const fmtLabel = s => {
+            const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sc = s % 60;
+            return h > 0 ? `${h}h ${m}m ${sc}s` : m > 0 ? `${m} min ${sc} sec` : `${sc} sec`;
+        };
+
+        function updateDashboardStats() {
+            document.getElementById("statFullSessions").textContent = fullSessionCount;
+            document.getElementById("statFullTotal").textContent = fmtLabel(fullTotalSecs);
+            document.getElementById("statStandbyTotal").textContent = fmtLabel(standbyTotalSecs);
+        }
+
+        function resetStoredTimers() {
+            if (confirm("Reset accumulated total times and session counts?")) {
+                localStorage.removeItem('apex_full_total_secs');
+                localStorage.removeItem('apex_full_sessions');
+                localStorage.removeItem('apex_standby_total_secs');
+                fullTotalSecs = 0;
+                fullSessionCount = 0;
+                standbyTotalSecs = 0;
+                updateDashboardStats();
+            }
+        }
+
+        setInterval(() => {
+            const now = Date.now();
+            const delta = Math.floor((now - lastTick) / 1000);
+
+            if (delta >= 1) {
+                lastTick = now;
+                if (fullActive) {
+                    fullElapsed = Math.floor((now - fullStartTime) / 1000);
+                    fullTotalSecs += delta;
+                    localStorage.setItem('apex_full_total_secs', fullTotalSecs);
+
+                    const pct = Math.min(fullElapsed / 20, 1);
+                    document.getElementById("ringFull").style.strokeDashoffset = CIRCUMFERENCE * (1 - pct);
+                    document.getElementById("fullTimeDisplay").textContent = fmt2(fullElapsed);
+                    document.getElementById("fullDurationPill").textContent = `${fullElapsed} sec`;
+                }
+
+                if (standbyActive) {
+                    standbyElapsed = Math.floor((now - standbyStartTime) / 1000);
+                    standbyTotalSecs += delta;
+                    localStorage.setItem('apex_standby_total_secs', standbyTotalSecs);
+
+                    const sPct = Math.min(standbyElapsed / 3600, 1);
+                    document.getElementById("ringStandby").style.strokeDashoffset = CIRCUMFERENCE * (1 - sPct);
+                    document.getElementById("standbyTimeDisplay").textContent = fmt3(standbyElapsed);
+                    document.getElementById("standbyDurationPill").textContent = fmtLabel(standbyElapsed);
+                }
+                updateDashboardStats();
+            }
+        }, 1000);
+
+        async function blynkGet(pin) {
+            try {
+                const r = await fetch(`${TIMER_BASE}/get?token=${TIMER_AUTH}&${pin}`);
+                if (!r.ok) return null;
+                return (await r.text()).trim();
+            } catch {
+                return null;
+            }
+        }
+
+        async function pollBlynk() {
+            const [v0, v1, v2, v3, v4, v5] = await Promise.all([
+                blynkGet("v0"), blynkGet("v1"), blynkGet("v2"),
+                blynkGet("v3"), blynkGet("v4"), blynkGet("v5")
+            ]);
+
+            if (v0) document.getElementById("temp").innerText = v0;
+            if (v1) document.getElementById("hum").innerText = v1;
+
+            if (v2) {
+                const aqiVal = Number(v2);
+                document.getElementById("aqi").innerText = v2;
+                const emSection = document.getElementById("emergencySection");
+                const emHeading = document.getElementById("emergencyHeading");
+                const emDesc = document.getElementById("emergencyDesc");
+                const emPill = document.getElementById("emergencyPill");
+                const aqiBadge = document.getElementById("aqi-badge");
+
+                if (aqiVal > AQI_THRESHOLD) {
+                    emSection.classList.add("danger-state");
+                    emHeading.innerHTML = `<i class="ph-bold ph-warning-octagon" style="color: var(--rose-accent);"></i> Air Quality Alert: Elevated Pollution`;
+                    emDesc.innerHTML = `MQ-135 reading reached ${aqiVal} AQI. Emergency siren triggered.`;
+                    emPill.innerText = `ALERT (${aqiVal} AQI)`;
+                    aqiBadge.innerText = "High Pollution";
+                    aqiBadge.style.color = "var(--rose-accent)";
+                    triggerEmergencySiren();
+                } else {
+                    emSection.classList.remove("danger-state");
+                    emHeading.innerHTML = `<i class="ph-bold ph-shield-check" style="color: var(--emerald-accent);"></i> Air Quality: Normal (${aqiVal} AQI)`;
+                    emDesc.innerHTML = `MQ-135 reading is within normal ambient range. Alarm set for &gt;900 AQI.`;
+                    emPill.innerText = `STANDBY`;
+                    aqiBadge.innerText = "Clean";
+                    aqiBadge.style.color = "var(--emerald-accent)";
+                }
+            }
+
+            if (v3) {
+                const pwm = parseFloat(v3);
+                const now = Date.now();
+                document.getElementById("light").innerText = v3;
+
+                if (pwm >= 90) {
+                    standbyActive = false;
+                    if (!fullActive) {
+                        fullActive = true;
+                        fullStartTime = now;
+                        fullElapsed = 0;
+                        fullSessionCount++;
+                        localStorage.setItem('apex_full_sessions', fullSessionCount);
+                    }
+                    document.getElementById("badgeFullText").textContent = "100% Brightness — Motion Active";
+                    document.getElementById("badgeStandbyText").textContent = "Paused — Full power active";
+                } else if (pwm > 0 && pwm < 90) {
+                    fullActive = false;
+                    document.getElementById("ringFull").style.strokeDashoffset = CIRCUMFERENCE;
+                    document.getElementById("fullTimeDisplay").textContent = "00:00";
+                    document.getElementById("fullDurationPill").textContent = "—";
+                    document.getElementById("badgeFullText").textContent = "30% Standby — No motion";
+
+                    if (!standbyActive) {
+                        standbyActive = true;
+                        standbyStartTime = now;
+                        standbyElapsed = 0;
+                    }
+                    document.getElementById("badgeStandbyText").textContent = `30% Standby Active — Night Mode`;
+                } else {
+                    fullActive = false;
+                    standbyActive = false;
+                    document.getElementById("ringFull").style.strokeDashoffset = CIRCUMFERENCE;
+                    document.getElementById("fullTimeDisplay").textContent = "00:00";
+                    document.getElementById("fullDurationPill").textContent = "—";
+
+                    document.getElementById("ringStandby").style.strokeDashoffset = CIRCUMFERENCE;
+                    document.getElementById("standbyTimeDisplay").textContent = "00:00:00";
+                    document.getElementById("standbyDurationPill").textContent = "—";
+
+                    document.getElementById("badgeFullText").textContent = `OFF — Daylight Mode`;
+                    document.getElementById("badgeStandbyText").textContent = `OFF — Daylight Mode`;
+                }
+            }
+
+            if (v4) document.getElementById("motion").innerText = v4;
+            if (v5) {
+                document.getElementById("mode").innerText = v5;
+                document.getElementById("ldrModePill").textContent = v5;
+            }
+        }
+
+        updateDashboardStats();
+        pollBlynk();
+        setInterval(pollBlynk, 1500);
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,1171 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Live Telemetry | ESP32 Dashboard</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet" />
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <style>
+        :root {
+            --bg-dark: #05070d;
+            --card-bg: rgba(15, 22, 36, 0.75);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --accent-cyan: #06b6d4;
+            --accent-orange: #f97316;
+            --accent-green: #10b981;
+            --accent-purple: #a855f7;
+            --accent-amber: #facc15;
+            --accent-rose: #f43f5e;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: "Plus Jakarta Sans", sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 1.5rem;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Subtle background glow */
+        .ambient-glow {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(140px);
+            opacity: 0.15;
+            z-index: -1;
+            pointer-events: none;
+            animation: floatGlow 20s ease-in-out infinite alternate;
+        }
+
+        .orb-1 {
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, var(--accent-cyan), transparent 70%);
+            top: -100px;
+            left: -100px;
+        }
+
+        .orb-2 {
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, var(--accent-purple), transparent 70%);
+            bottom: -150px;
+            right: -100px;
+            animation-delay: -7s;
+        }
+
+        @keyframes floatGlow {
+            0% {
+                transform: translate(0, 0) scale(1);
+            }
+            50% {
+                transform: translate(60px, 40px) scale(1.15);
+            }
+            100% {
+                transform: translate(-40px, 80px) scale(0.9);
+            }
+        }
+
+        /* Navigation */
+        nav {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding: 1rem 1.8rem;
+            border-radius: 100px;
+            background: rgba(15, 22, 36, 0.6);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--card-border);
+        }
+
+        .nav-left {
+            display: flex;
+            gap: 12px;
+        }
+
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.88rem;
+            padding: 8px 18px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--card-border);
+            border-radius: 100px;
+            transition: all 0.25s ease;
+        }
+
+        .back-btn:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.12);
+            transform: translateY(-2px);
+        }
+
+        /* Connection status indicator */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 16px;
+            border-radius: 100px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+
+        .status-badge.online {
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: var(--accent-green);
+        }
+
+        .status-badge.offline {
+            background: rgba(244, 63, 94, 0.12);
+            border: 1px solid rgba(244, 63, 94, 0.3);
+            color: var(--accent-rose);
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .status-badge.online .pulse-dot {
+            background: var(--accent-green);
+            box-shadow: 0 0 10px var(--accent-green);
+            animation: pulse-dot 2s infinite;
+        }
+
+        .status-badge.offline .pulse-dot {
+            background: var(--accent-rose);
+            box-shadow: 0 0 10px var(--accent-rose);
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 0.4;
+                transform: scale(0.8);
+            }
+        }
+
+        header {
+            text-align: center;
+            max-width: 800px;
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 900;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #ffffff 40%, #cbd5e1 80%, #64748b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1rem;
+            margin-top: 6px;
+        }
+
+        .click-hint {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 10px;
+            font-size: 0.8rem;
+            color: var(--accent-cyan);
+            font-weight: 600;
+            background: rgba(6, 182, 212, 0.08);
+            padding: 4px 14px;
+            border-radius: 100px;
+            border: 1px solid rgba(6, 182, 212, 0.2);
+        }
+
+        /* AQI Alert banner */
+        .aqi-emergency-section {
+            width: 100%;
+            max-width: 1200px;
+            margin-bottom: 2rem;
+            border-radius: 20px;
+            padding: 1.5rem 2rem;
+            background: rgba(15, 22, 36, 0.7);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(20px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1.5rem;
+            transition: all 0.4s ease;
+        }
+
+        .aqi-emergency-section.danger-state {
+            background: rgba(244, 63, 94, 0.14);
+            border-color: rgba(244, 63, 94, 0.5);
+            box-shadow: 0 0 35px rgba(244, 63, 94, 0.25);
+            animation: emergencyPulse 2s infinite alternate;
+        }
+
+        @keyframes emergencyPulse {
+            0% {
+                box-shadow: 0 0 20px rgba(244, 63, 94, 0.2);
+            }
+            100% {
+                box-shadow: 0 0 45px rgba(244, 63, 94, 0.45);
+            }
+        }
+
+        .emergency-left {
+            display: flex;
+            align-items: center;
+            gap: 1.2rem;
+        }
+
+        .emergency-icon-ring {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--card-border);
+            color: var(--accent-cyan);
+            transition: all 0.3s ease;
+        }
+
+        .danger-state .emergency-icon-ring {
+            background: rgba(244, 63, 94, 0.2);
+            border-color: var(--accent-rose);
+            color: var(--accent-rose);
+            animation: ringFlash 1s infinite alternate;
+        }
+
+        @keyframes ringFlash {
+            from { transform: scale(1); }
+            to { transform: scale(1.08); }
+        }
+
+        .emergency-info h3 {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .emergency-info p {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .emergency-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .alert-status-pill {
+            padding: 6px 16px;
+            border-radius: 100px;
+            font-size: 0.82rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.25);
+            color: var(--accent-green);
+        }
+
+        .danger-state .alert-status-pill {
+            background: rgba(244, 63, 94, 0.2);
+            border-color: var(--accent-rose);
+            color: var(--accent-rose);
+        }
+
+        .audio-toggle-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--card-border);
+            color: #fff;
+            padding: 6px 14px;
+            border-radius: 100px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .audio-toggle-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        /* Offline alert */
+        .offline-alert {
+            display: none;
+            width: 100%;
+            max-width: 1200px;
+            padding: 1.1rem 1.6rem;
+            margin-bottom: 1.8rem;
+            background: rgba(244, 63, 94, 0.18);
+            border: 1px solid rgba(244, 63, 94, 0.4);
+            border-radius: 16px;
+            color: #fecdd3;
+            text-align: center;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        /* Grid */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1.8rem;
+            width: 100%;
+            max-width: 1200px;
+            perspective: 1200px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            padding: 1.8rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 15px 35px -10px rgba(0, 0, 0, 0.5);
+            position: relative;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--card-accent, var(--accent-cyan));
+            box-shadow: 0 0 15px var(--card-accent, var(--accent-cyan));
+            transition: height 0.3s ease;
+        }
+
+        .card:hover::before {
+            height: 5px;
+        }
+
+        .is-offline {
+            opacity: 0.55;
+            filter: grayscale(40%);
+        }
+
+        .card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transform: translateZ(20px);
+        }
+
+        .card-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .icon-box {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--card-border);
+            color: var(--card-accent);
+        }
+
+        .val-container {
+            margin: 1.4rem 0;
+            display: flex;
+            align-items: baseline;
+            gap: 0.4rem;
+            transform: translateZ(25px);
+        }
+
+        .val {
+            font-size: 2.8rem;
+            font-weight: 900;
+            color: #fff;
+            letter-spacing: -0.02em;
+        }
+
+        .unit {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        .sub-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            padding-top: 0.9rem;
+            transform: translateZ(15px);
+        }
+
+        .inspect-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            color: var(--card-accent);
+            font-weight: 700;
+        }
+
+        /* Card accent themes */
+        .temp { --card-accent: var(--accent-rose); }
+        .hum { --card-accent: var(--accent-cyan); }
+        .aqi { --card-accent: var(--accent-green); }
+        .light { --card-accent: var(--accent-amber); }
+        .motion { --card-accent: var(--accent-orange); }
+        .mode { --card-accent: var(--accent-purple); }
+
+        /* Detail Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 7, 13, 0.85);
+            backdrop-filter: blur(25px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.4s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-card {
+            background: rgba(18, 26, 44, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 28px;
+            max-width: 650px;
+            width: 100%;
+            padding: 2.2rem;
+            position: relative;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.8), 0 0 50px var(--modal-accent, rgba(6, 182, 212, 0.3));
+            transform: scale(0.7) translateY(60px) rotateX(15deg);
+            opacity: 0;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.4s ease;
+            overflow: hidden;
+        }
+
+        .modal-overlay.active .modal-card {
+            transform: scale(1) translateY(0) rotateX(0deg);
+            opacity: 1;
+        }
+
+        .modal-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--modal-accent, var(--accent-cyan));
+            box-shadow: 0 0 20px var(--modal-accent, var(--accent-cyan));
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 1.2rem;
+            right: 1.2rem;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--card-border);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .modal-close:hover {
+            background: rgba(244, 63, 94, 0.2);
+            color: var(--accent-rose);
+            transform: rotate(90deg) scale(1.1);
+        }
+
+        .modal-header-section {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            margin-bottom: 1.8rem;
+        }
+
+        .modal-icon-container {
+            width: 75px;
+            height: 75px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.4rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid var(--modal-accent, var(--accent-cyan));
+            color: var(--modal-accent, var(--accent-cyan));
+            box-shadow: 0 0 25px var(--modal-accent, rgba(6, 182, 212, 0.3));
+            flex-shrink: 0;
+        }
+
+        .modal-title-area h2 {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: #fff;
+            line-height: 1.2;
+        }
+
+        .modal-title-area .modal-subtitle {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--modal-accent, var(--accent-cyan));
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-top: 4px;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .info-box {
+            background: rgba(10, 15, 28, 0.6);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 1.1rem 1.3rem;
+        }
+
+        .info-box h4 {
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .info-box h4 i {
+            color: var(--modal-accent, var(--accent-cyan));
+            font-size: 1rem;
+        }
+
+        .info-box p {
+            font-size: 0.92rem;
+            color: #cbd5e1;
+            line-height: 1.5;
+            font-weight: 500;
+        }
+
+        .full-width {
+            grid-column: span 2;
+        }
+
+        footer {
+            margin-top: auto;
+            padding-top: 3.5rem;
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        @media (max-width: 650px) {
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .full-width {
+                grid-column: span 1;
+            }
+
+            .aqi-emergency-section {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .modal-card {
+                padding: 1.8rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="ambient-glow orb-1"></div>
+    <div class="ambient-glow orb-2"></div>
+
+    <nav>
+        <div class="nav-left">
+            <a href="index.html" class="back-btn"><i class="ph-bold ph-arrow-left"></i> Overview</a>
+            <a href="team.html" class="back-btn"><i class="ph-bold ph-users-three"></i> Team</a>
+        </div>
+        <div class="status-badge online" id="statusBadge">
+            <div class="pulse-dot"></div>
+            <span id="statusText">Connecting...</span>
+        </div>
+    </nav>
+
+    <header>
+        <h1>Smart Streetlight &amp; Environment Node</h1>
+        <p>Live sensor telemetry synced via Blynk IoT API</p>
+        <div class="click-hint"><i class="ph-bold ph-cursor-click"></i> Click any card for pinouts, hardware specs, and logic</div>
+    </header>
+
+    <!-- Air Quality Alert -->
+    <section class="aqi-emergency-section" id="emergencySection">
+        <div class="emergency-left">
+            <div class="emergency-icon-ring" id="emergencyIcon">
+                <i class="ph-bold ph-wind"></i>
+            </div>
+            <div class="emergency-info">
+                <h3 id="emergencyHeading"><i class="ph-bold ph-shield-check" style="color: var(--accent-green);"></i>
+                    Air Quality: Normal</h3>
+                <p id="emergencyDesc">MQ-135 reading is within safe limits. Alarm triggers at &gt;900 AQI.</p>
+            </div>
+        </div>
+        <div class="emergency-actions">
+            <div class="alert-status-pill" id="emergencyPill">STANDBY</div>
+            <button class="audio-toggle-btn" id="audioTestBtn" onclick="testAudioAlarm()">
+                <i class="ph-bold ph-speaker-high"></i> Test Siren
+            </button>
+        </div>
+    </section>
+
+    <div class="offline-alert" id="offlineAlert">
+        <i class="ph-bold ph-warning-octagon"></i> ESP32 board is currently <strong>offline</strong> or lost Wi-Fi connection.
+    </div>
+
+    <!-- Sensor Grid -->
+    <div class="grid" id="sensorGrid">
+
+        <!-- Temperature -->
+        <div class="card temp" data-sensor="temp" data-tilt>
+            <div class="card-head">
+                <span class="card-title">Temperature</span>
+                <div class="icon-box"><i class="ph-bold ph-thermometer-simple"></i></div>
+            </div>
+            <div class="val-container">
+                <span class="val" id="temp">--</span>
+                <span class="unit">°C</span>
+            </div>
+            <div class="sub-bar">
+                <span>DHT11</span>
+                <span class="inspect-badge"><i class="ph-bold ph-cpu"></i> Inspect</span>
+            </div>
+        </div>
+
+        <!-- Humidity -->
+        <div class="card hum" data-sensor="hum" data-tilt>
+            <div class="card-head">
+                <span class="card-title">Humidity</span>
+                <div class="icon-box"><i class="ph-bold ph-drop"></i></div>
+            </div>
+            <div class="val-container">
+                <span class="val" id="hum">--</span>
+                <span class="unit">%</span>
+            </div>
+            <div class="sub-bar">
+                <span>DHT11</span>
+                <span class="inspect-badge"><i class="ph-bold ph-cpu"></i> Inspect</span>
+            </div>
+        </div>
+
+        <!-- AQI -->
+        <div class="card aqi" data-sensor="aqi" data-tilt>
+            <div class="card-head">
+                <span class="card-title">Air Quality</span>
+                <div class="icon-box"><i class="ph-bold ph-wind"></i></div>
+            </div>
+            <div class="val-container">
+                <span class="val" id="aqi">--</span>
+                <span class="unit">AQI</span>
+            </div>
+            <div class="sub-bar">
+                <span>MQ-135</span>
+                <span class="inspect-badge" id="aqi-badge">Clean</span>
+            </div>
+        </div>
+
+        <!-- Streetlight PWM -->
+        <div class="card light" data-sensor="light" data-tilt>
+            <div class="card-head">
+                <span class="card-title">Lamp Output</span>
+                <div class="icon-box"><i class="ph-bold ph-lightbulb-filament"></i></div>
+            </div>
+            <div class="val-container">
+                <span class="val" id="light">--</span>
+                <span class="unit">%</span>
+            </div>
+            <div class="sub-bar">
+                <span>PWM Channel</span>
+                <span class="inspect-badge"><i class="ph-bold ph-cpu"></i> Inspect</span>
+            </div>
+        </div>
+
+        <!-- Motion -->
+        <div class="card motion" data-sensor="motion" data-tilt>
+            <div class="card-head">
+                <span class="card-title">Motion State</span>
+                <div class="icon-box"><i class="ph-bold ph-person-simple-walk"></i></div>
+            </div>
+            <div class="val-container">
+                <span class="val" id="motion" style="font-size: 1.5rem">STANDBY</span>
+            </div>
+            <div class="sub-bar">
+                <span>HC-SR501 PIR</span>
+                <span class="inspect-badge"><i class="ph-bold ph-cpu"></i> Inspect</span>
+            </div>
+        </div>
+
+        <!-- Day/Night Mode -->
+        <div class="card mode" data-sensor="mode" data-tilt>
+            <div class="card-head">
+                <span class="card-title">Ambient Mode</span>
+                <div class="icon-box"><i class="ph-bold ph-sun-dim"></i></div>
+            </div>
+            <div class="val-container">
+                <span class="val" id="mode" style="font-size: 1.8rem">DAY</span>
+            </div>
+            <div class="sub-bar">
+                <span>LDR Module</span>
+                <span class="inspect-badge"><i class="ph-bold ph-cpu"></i> Inspect</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Inspector Modal -->
+    <div class="modal-overlay" id="sensorModal">
+        <div class="modal-card" id="modalCard">
+            <button class="modal-close" id="modalClose"><i class="ph-bold ph-x"></i></button>
+
+            <div class="modal-header-section">
+                <div class="modal-icon-container" id="mIcon">
+                    <i class="ph-bold ph-cpu"></i>
+                </div>
+                <div class="modal-title-area">
+                    <h2 id="mName">Sensor Name</h2>
+                    <div class="modal-subtitle" id="mSubtitle">Component Diagnostics</div>
+                </div>
+            </div>
+
+            <div class="info-grid">
+                <div class="info-box">
+                    <h4><i class="ph-bold ph-circuit-board"></i> Hardware</h4>
+                    <p id="mHardware">Model info</p>
+                </div>
+                <div class="info-box">
+                    <h4><i class="ph-bold ph-git-commit"></i> ESP32 Pin</h4>
+                    <p id="mPin">GPIO info</p>
+                </div>
+                <div class="info-box">
+                    <h4><i class="ph-bold ph-code"></i> Driver / Library</h4>
+                    <p id="mLibrary">Library info</p>
+                </div>
+                <div class="info-box">
+                    <h4><i class="ph-bold ph-pulse"></i> Polling Rate</h4>
+                    <p id="mRoutine">Sampling logic</p>
+                </div>
+                <div class="info-box full-width">
+                    <h4><i class="ph-bold ph-info"></i> Logic &amp; Behavior</h4>
+                    <p id="mLogic">Detailed operational breakdown.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        Smart Streetlight &amp; Environmental Telemetry Dashboard
+    </footer>
+
+    <script>
+        // Blynk Configuration
+        const AUTH_TOKEN = "8jqrL9wFisifcaavR22uFiZhtZwVd5Iv";
+        const BASE_URL = "https://blr1.blynk.cloud/external/api";
+        const AQI_THRESHOLD = 900;
+
+        let audioCtx = null;
+        let lastBeepTime = 0;
+
+        // Dual-tone synthesizer alert
+        function triggerEmergencySiren() {
+            const now = Date.now();
+            if (now - lastBeepTime < 2400) return; // Debounce alarm trigger
+            lastBeepTime = now;
+
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === "suspended") {
+                    audioCtx.resume();
+                }
+
+                const t0 = audioCtx.currentTime;
+
+                const osc1 = audioCtx.createOscillator();
+                const gain1 = audioCtx.createGain();
+                osc1.type = "sawtooth";
+
+                const osc2 = audioCtx.createOscillator();
+                const gain2 = audioCtx.createGain();
+                osc2.type = "sine";
+
+                osc1.frequency.setValueAtTime(960, t0);
+                osc1.frequency.exponentialRampToValueAtTime(720, t0 + 0.35);
+                osc2.frequency.setValueAtTime(480, t0);
+                osc2.frequency.exponentialRampToValueAtTime(360, t0 + 0.35);
+
+                osc1.frequency.setValueAtTime(960, t0 + 0.45);
+                osc1.frequency.exponentialRampToValueAtTime(720, t0 + 0.8);
+                osc2.frequency.setValueAtTime(480, t0 + 0.45);
+                osc2.frequency.exponentialRampToValueAtTime(360, t0 + 0.8);
+
+                gain1.gain.setValueAtTime(0.35, t0);
+                gain1.gain.exponentialRampToValueAtTime(0.01, t0 + 0.95);
+
+                gain2.gain.setValueAtTime(0.2, t0);
+                gain2.gain.exponentialRampToValueAtTime(0.01, t0 + 0.95);
+
+                osc1.connect(gain1);
+                osc2.connect(gain2);
+                gain1.connect(audioCtx.destination);
+                gain2.connect(audioCtx.destination);
+
+                osc1.start(t0);
+                osc2.start(t0);
+                osc1.stop(t0 + 0.95);
+                osc2.stop(t0 + 0.95);
+            } catch (e) {
+                console.warn("AudioContext needs user gesture before playing:", e);
+            }
+        }
+
+        function testAudioAlarm() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            triggerEmergencySiren();
+        }
+
+        // Unlock audio on initial user click
+        window.addEventListener("click", () => {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }, { once: true });
+
+        // Hardware diagnostics & pin mappings
+        const sensorDb = {
+            temp: {
+                name: "Temperature Sensor",
+                subtitle: "Virtual Pin V0",
+                icon: "ph-thermometer-simple",
+                accent: "#f43f5e",
+                hardware: "DHT11 (NTC Thermistor)",
+                pin: "GPIO 4",
+                library: "DHT sensor library (Adafruit)",
+                routine: "Polled every 3000ms",
+                logic: "Measures ambient room/outdoor temperature. Read on a separate interval to keep the 1-wire timing reliable alongside Wi-Fi."
+            },
+            hum: {
+                name: "Relative Humidity",
+                subtitle: "Virtual Pin V1",
+                icon: "ph-drop",
+                accent: "#06b6d4",
+                hardware: "DHT11 (Capacitive Moisture)",
+                pin: "GPIO 4",
+                library: "DHT sensor library (Adafruit)",
+                routine: "Synchronized with temp (3s)",
+                logic: "Calculates atmospheric moisture percentage to track weather changes and overnight condensation."
+            },
+            aqi: {
+                name: "Air Quality Sensor",
+                subtitle: "Virtual Pin V2",
+                icon: "ph-wind",
+                accent: "#10b981",
+                hardware: "MQ-135 Gas Sensor",
+                pin: "GPIO 35 (ADC1_CH7)",
+                library: "ESP32 Core ADC (12-bit)",
+                routine: "Sampled every 500ms",
+                logic: "Detects CO2, smoke, ammonia, and pollutants. Connected to ADC1 to avoid Wi-Fi conflict on ADC2. Triggers siren if reading exceeds 900."
+            },
+            light: {
+                name: "LED Dimmer Driver",
+                subtitle: "Virtual Pin V3",
+                icon: "ph-lightbulb-filament",
+                accent: "#facc15",
+                hardware: "Logic-Level N-MOSFET + LED",
+                pin: "GPIO 18 (LEDC Channel 0)",
+                library: "esp32-hal-ledc.h",
+                routine: "5kHz PWM | 8-bit (0-255)",
+                logic: "Controls streetlight brightness: 0% during the day, 30% standby at night, and jumps to 100% when motion is triggered."
+            },
+            motion: {
+                name: "Motion Detector",
+                subtitle: "Virtual Pin V4",
+                icon: "ph-person-simple-walk",
+                accent: "#f97316",
+                hardware: "HC-SR501 PIR Module",
+                pin: "GPIO 27",
+                library: "ESP32 GPIO (INPUT)",
+                routine: "Interrupt / Edge trigger with 20s hold",
+                logic: "Picks up infrared changes from pedestrians or vehicles. Keeps the streetlight at full brightness for 20 seconds after movement stops."
+            },
+            mode: {
+                name: "Day / Night Sensor",
+                subtitle: "Virtual Pin V5",
+                icon: "ph-sun-dim",
+                accent: "#a855f7",
+                hardware: "Photoresistor (LDR Divider)",
+                pin: "GPIO 34 (ADC1_CH6)",
+                library: "analogRead() (0–3.3V)",
+                routine: "Threshold: 2000 ADC count",
+                logic: "Tracks ambient sunlight. When light drops below the threshold, it switches to Night Mode and enables PIR-based streetlight boosts."
+            }
+        };
+
+        const modal = document.getElementById("sensorModal");
+        const modalCard = document.getElementById("modalCard");
+        const modalClose = document.getElementById("modalClose");
+        const mIcon = document.getElementById("mIcon");
+        const mName = document.getElementById("mName");
+        const mSubtitle = document.getElementById("mSubtitle");
+        const mHardware = document.getElementById("mHardware");
+        const mPin = document.getElementById("mPin");
+        const mLibrary = document.getElementById("mLibrary");
+        const mRoutine = document.getElementById("mRoutine");
+        const mLogic = document.getElementById("mLogic");
+
+        function openSensorModal(sensorKey) {
+            const data = sensorDb[sensorKey];
+            if (!data) return;
+
+            modalCard.style.setProperty("--modal-accent", data.accent);
+            mIcon.innerHTML = `<i class="ph-bold ${data.icon}"></i>`;
+            mName.innerText = data.name;
+            mSubtitle.innerText = data.subtitle;
+            mHardware.innerText = data.hardware;
+            mPin.innerText = data.pin;
+            mLibrary.innerText = data.library;
+            mRoutine.innerText = data.routine;
+            mLogic.innerText = data.logic;
+
+            modal.classList.add("active");
+            document.body.style.overflow = "hidden";
+        }
+
+        function closeSensorModal() {
+            modal.classList.remove("active");
+            document.body.style.overflow = "auto";
+        }
+
+        modalClose.addEventListener("click", closeSensorModal);
+        modal.addEventListener("click", (e) => {
+            if (e.target === modal) closeSensorModal();
+        });
+
+        document.querySelectorAll(".card").forEach(card => {
+            card.addEventListener("click", () => {
+                const key = card.getAttribute("data-sensor");
+                openSensorModal(key);
+            });
+        });
+
+        // 3D card tilt effect
+        const tiltCards = document.querySelectorAll("[data-tilt]");
+        tiltCards.forEach((card) => {
+            card.addEventListener("mousemove", (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+
+                const rotateX = ((y - centerY) / centerY) * -10;
+                const rotateY = ((x - centerX) / centerX) * 10;
+
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.03, 1.03, 1.03)`;
+                card.style.borderColor = `rgba(255, 255, 255, 0.25)`;
+            });
+
+            card.addEventListener("mouseleave", () => {
+                card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;
+                card.style.borderColor = `var(--card-border)`;
+            });
+        });
+
+        // Blynk API Fetch helpers
+        async function isDeviceOnline() {
+            try {
+                const res = await fetch(`${BASE_URL}/isHardwareConnected?token=${AUTH_TOKEN}`);
+                const data = await res.text();
+                return data.trim() === "true";
+            } catch (e) {
+                return false;
+            }
+        }
+
+        async function getPinVal(pin) {
+            try {
+                const resp = await fetch(`${BASE_URL}/get?token=${AUTH_TOKEN}&${pin}`);
+                if (!resp.ok) return null;
+                return (await resp.text()).trim();
+            } catch (err) {
+                return null;
+            }
+        }
+
+        // Periodic sync loop
+        async function refreshData() {
+            const online = await isDeviceOnline();
+            const badge = document.getElementById("statusBadge");
+            const statusText = document.getElementById("statusText");
+            const alertBox = document.getElementById("offlineAlert");
+            const grid = document.getElementById("sensorGrid");
+
+            if (online) {
+                badge.className = "status-badge online";
+                statusText.innerText = "ESP32: Online";
+                alertBox.style.display = "none";
+                grid.classList.remove("is-offline");
+
+                const [v0, v1, v2, v3, v4, v5] = await Promise.all([
+                    getPinVal("v0"),
+                    getPinVal("v1"),
+                    getPinVal("v2"),
+                    getPinVal("v3"),
+                    getPinVal("v4"),
+                    getPinVal("v5")
+                ]);
+
+                if (v0) document.getElementById("temp").innerText = v0;
+                if (v1) document.getElementById("hum").innerText = v1;
+
+                if (v2) {
+                    const aqiVal = Number(v2);
+                    document.getElementById("aqi").innerText = v2;
+
+                    const emSection = document.getElementById("emergencySection");
+                    const emHeading = document.getElementById("emergencyHeading");
+                    const emDesc = document.getElementById("emergencyDesc");
+                    const emPill = document.getElementById("emergencyPill");
+                    const aqiBadge = document.getElementById("aqi-badge");
+
+                    if (aqiVal > AQI_THRESHOLD) {
+                        emSection.classList.add("danger-state");
+                        emHeading.innerHTML = `<i class="ph-bold ph-warning-octagon" style="color: var(--accent-rose);"></i> Warning: Poor Air Quality Detected`;
+                        emDesc.innerHTML = `MQ-135 reading is elevated (${aqiVal} AQI). Alarm siren active.`;
+                        emPill.innerText = `HIGH AQI (${aqiVal})`;
+
+                        aqiBadge.innerText = "High Pollution";
+                        aqiBadge.style.color = "var(--accent-rose)";
+
+                        triggerEmergencySiren();
+                    } else {
+                        emSection.classList.remove("danger-state");
+                        emHeading.innerHTML = `<i class="ph-bold ph-shield-check" style="color: var(--accent-green);"></i> Air Quality: Normal (${aqiVal} AQI)`;
+                        emDesc.innerHTML = `MQ-135 reading is within safe limits. Alarm triggers at &gt;900 AQI.`;
+                        emPill.innerText = `STANDBY`;
+
+                        aqiBadge.innerText = "Clean";
+                        aqiBadge.style.color = "var(--accent-green)";
+                    }
+                }
+
+                if (v3) document.getElementById("light").innerText = v3;
+                if (v4) document.getElementById("motion").innerText = v4;
+                if (v5) document.getElementById("mode").innerText = v5;
+            } else {
+                badge.className = "status-badge offline";
+                statusText.innerText = "ESP32: Offline";
+                alertBox.style.display = "block";
+                grid.classList.add("is-offline");
+
+                document.getElementById("temp").innerText = "--";
+                document.getElementById("hum").innerText = "--";
+                document.getElementById("aqi").innerText = "--";
+                document.getElementById("light").innerText = "--";
+                document.getElementById("motion").innerText = "OFFLINE";
+                document.getElementById("mode").innerText = "OFFLINE";
+            }
+        }
+
+        refreshData();
+        setInterval(refreshData, 1500);
+    </script>
+</body>
+
+</html>
