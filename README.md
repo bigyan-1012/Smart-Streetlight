@@ -7,6 +7,25 @@
 ## 1. Project Overview
 
 This project combines **adaptive street lighting** with **real-time environmental monitoring** in a single ESP32-based smart pole/node.
+🌐 Live Product Website
+
+🚀 Product Website:
+https://streetlight-8.vercel.app/
+
+The complete product demonstration, system architecture, team profile, and live telemetry interface are available on our official project website.
+
+👉 Visit the Live Product Website
+
+Website Features
+🏙️ Project Overview — Problem statement, proposed smart-pole solution, and system architecture.
+⚡ Adaptive Lighting Demonstration — Daytime OFF, 30% night standby, and 100% brightness during motion detection.
+🌫️ Environmental Monitoring — MQ-135 air-quality and DHT11 temperature/humidity telemetry.
+📡 Live Telemetry Hub — Real-time ESP32 sensor data synchronized through Blynk Cloud.
+📊 Energy Analytics — Full-strength and standby lighting duration statistics.
+👥 Team Profile — APEX INNOVATORS members, roles, and contributions.
+🔧 Hardware Diagnostics — Sensor hardware, GPIO mapping, libraries, and firmware routines.
+
+Live Demo: streetlight-8.vercel.app
 
 The system addresses three main limitations of conventional streetlights:
 
